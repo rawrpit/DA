@@ -41,6 +41,24 @@ class DashboardScreenState extends State<DashboardScreen> {
   late final ThrowRepository _throwRepository;
   Timer? _simulationTimer;
   bool _isSimulating = false;
+  final List<Wurf> _demoThrows = [
+    Wurf(
+      id: 'demo_dash_2026_02_18_latest',
+      scheibeId: 'DISC-10',
+      rotation: 7.51,
+      hoehe: 3.87,
+      accelerationMax: 9.62,
+      erstelltAm: '2026-02-18T08:58:28Z',
+    ),
+    Wurf(
+      id: 'demo_dash_2026_02_03',
+      scheibeId: 'DISC-66',
+      rotation: 5.66,
+      hoehe: 1.10,
+      accelerationMax: 10.31,
+      erstelltAm: '2026-02-03T08:58:28Z',
+    ),
+  ];
 
   @override
   void initState() {
@@ -178,10 +196,11 @@ class DashboardScreenState extends State<DashboardScreen> {
               if (s.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator(color: AppColors.primary));
               }
-              final baseItems = s.data ?? [];
+              final baseItems = (s.data ?? []);
               // Prepend any live throws captured from BLE (not yet persisted or just persisted)
               final liveItems = _liveThrows.map((t) => t.wurf).toList();
-              final items = [...liveItems, ...baseItems];
+              final itemsSource = baseItems.isEmpty ? _demoThrows : baseItems;
+              final items = [...liveItems, ...itemsSource];
               final responsive = context.responsive;
               final latest = items.isNotEmpty ? items.first : null;
 
@@ -216,7 +235,12 @@ class DashboardScreenState extends State<DashboardScreen> {
                       const SizedBox(height: 12),
                       LayoutBuilder(builder: (ctx, constraints) {
                         final w = constraints.maxWidth;
-                        final cols = responsive.getGridColumns(mobile: 2, tablet: 3, desktop: 4);
+                        int cols = responsive.getGridColumns(mobile: 2, tablet: 3, desktop: 4);
+                        // On very narrow screens use a single column so long
+                        // values like timestamps have enough horizontal space.
+                        if (w < 360) {
+                          cols = 1;
+                        }
                         const spacing = 12.0;
                         final itemW = (w - (cols - 1) * spacing) / cols;
                         return Wrap(
@@ -228,7 +252,10 @@ class DashboardScreenState extends State<DashboardScreen> {
                               value: latest != null
                                   ? _formatGermanTimestamp(latest.erstelltAm)
                                   : '—',
-                              sublabel: selectedDisc,
+                              // Intentionally no sublabel here to avoid cramped
+                              // layout on small screens (disc name is visible
+                              // in the list below).
+                              sublabel: '',
                             ),
                             StatCard(
                               label: 'Rotation',

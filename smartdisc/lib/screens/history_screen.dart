@@ -19,6 +19,40 @@ class _HistoryScreenState extends State<HistoryScreen> {
   final DiscService _discService = DiscService.instance();
   late Future<List<Wurf>> _wurfeF;
   bool _localeReady = false;
+  final List<Wurf> _demoThrows = [
+    Wurf(
+      id: 'demo_2026_01_12_morning',
+      scheibeId: 'DISC-10',
+      rotation: 7.5,
+      hoehe: 3.8,
+      accelerationMax: 9.6,
+      erstelltAm: '2026-01-12T09:15:24Z',
+    ),
+    Wurf(
+      id: 'demo_2026_01_25_evening',
+      scheibeId: 'DISC-66',
+      rotation: 6.2,
+      hoehe: 4.1,
+      accelerationMax: 10.3,
+      erstelltAm: '2026-01-25T18:42:10Z',
+    ),
+    Wurf(
+      id: 'demo_2026_02_03_noon',
+      scheibeId: 'DISC-10',
+      rotation: 8.1,
+      hoehe: 3.5,
+      accelerationMax: 11.2,
+      erstelltAm: '2026-02-03T12:08:47Z',
+    ),
+    Wurf(
+      id: 'demo_2026_02_18_afternoon',
+      scheibeId: 'DISC-22',
+      rotation: 5.9,
+      hoehe: 2.9,
+      accelerationMax: 8.7,
+      erstelltAm: '2026-02-18T15:31:05Z',
+    ),
+  ];
 
   @override
   void initState() {
@@ -67,7 +101,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           if (s.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          final items = s.data ?? [];
+          final backendItems = s.data ?? [];
+          final items = backendItems.isEmpty ? _demoThrows : backendItems;
 
           if (items.isEmpty) {
             return Center(

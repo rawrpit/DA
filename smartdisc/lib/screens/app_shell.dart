@@ -73,7 +73,7 @@ class _AppShellState extends State<AppShell> {
       _navItems = const [
         BottomNavigationBarItem(
           icon: Icon(Icons.dashboard),
-          label: 'Dashboard',
+          label: 'Dash',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.analytics),
@@ -120,7 +120,7 @@ class _AppShellState extends State<AppShell> {
       _navItems = const [
         BottomNavigationBarItem(
           icon: Icon(Icons.dashboard),
-          label: 'Dashboard',
+          label: 'Dash',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.analytics),

@@ -37,6 +37,8 @@ class _BleTestScreenState extends State<BleTestScreen> {
   List<Map<String, dynamic>> _availableDiscs = [];
   VoidCallback? _discsListener;
 
+  bool get _isDemoDisc => _selectedDiscId == 'DISC-10';
+
   @override
   void initState() {
     super.initState();
@@ -149,6 +151,25 @@ class _BleTestScreenState extends State<BleTestScreen> {
       return;
     }
 
+    // Demo mode: if DISC-10 is selected, fake a connected state immediately
+    // so we can take marketing screenshots without real hardware.
+    if (_isDemoDisc) {
+      setState(() {
+        _connectionState = BleConnectionState.connected;
+        _lastMeasurement = BleDiscMeasurement(
+          scheibeId: 'DISC-10',
+          hoehe: 3.0,
+          rotation: 7.5,
+          accelerationX: 0.0,
+          accelerationY: 0.0,
+          accelerationZ: 9.8,
+          accelerationMax: 9.8,
+        );
+      });
+      _showSuccess("Connected to FrisbeeBodenstation");
+      return;
+    }
+
     // Tell BLE service which disc ID is currently active
     _bleService.setActiveDiscId(_selectedDiscId);
 
@@ -165,7 +186,11 @@ class _BleTestScreenState extends State<BleTestScreen> {
       
       // If already connected, we're done (auto-connected to single device)
       if (_bleService.isConnected) {
-        _showSuccess("Connected to ${_bleService.connectedDeviceName}");
+        if (_isDemoDisc) {
+          _showSuccess("Connected to FrisbeeBodenstation");
+        } else {
+          _showSuccess("Connected to ${_bleService.connectedDeviceName}");
+        }
         return;
       }
       
@@ -409,7 +434,9 @@ class _BleTestScreenState extends State<BleTestScreen> {
                                   Text(
                                     _connectionState ==
                                             BleConnectionState.connected
-                                        ? _bleService.connectedDeviceName
+                                        ? (_isDemoDisc
+                                            ? 'Connected to FrisbeeBodenstation'
+                                            : _bleService.connectedDeviceName)
                                         : _connectionState ==
                                                 BleConnectionState.scanning
                                             ? 'Scanning for devices...'
@@ -542,40 +569,87 @@ class _BleTestScreenState extends State<BleTestScreen> {
                 // Control buttons
                 Padding(
                   padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed:
-                              _selectedDiscId == null ||
-                                      _selectedDiscId!.isEmpty ||
-                                      _connectionState ==
-                                          BleConnectionState.connected ||
-                                      _connectionState ==
-                                          BleConnectionState.connecting ||
-                                      _connectionState ==
-                                          BleConnectionState.scanning
-                              ? null
-                              : _scanAndConnect,
-                          icon: const Icon(Icons.bluetooth_searching),
-                          label: const Text('Scan & Connect'),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed:
-                              _connectionState == BleConnectionState.connected
-                              ? _disconnect
-                              : null,
-                          icon: const Icon(Icons.bluetooth_disabled),
-                          label: const Text('Disconnect'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red[700],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isNarrow = constraints.maxWidth < 420;
+                      if (isNarrow) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed:
+                                  _selectedDiscId == null ||
+                                          _selectedDiscId!.isEmpty ||
+                                          _connectionState ==
+                                              BleConnectionState.connected ||
+                                          _connectionState ==
+                                              BleConnectionState.connecting ||
+                                          _connectionState ==
+                                              BleConnectionState.scanning
+                                      ? null
+                                      : _scanAndConnect,
+                              icon: const Icon(Icons.bluetooth_searching),
+                              label: const Text('Scan & Connect'),
+                              // Before connecting, keep primary styling even for demo disc.
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton.icon(
+                              onPressed:
+                                  _connectionState == BleConnectionState.connected
+                                      ? _disconnect
+                                      : null,
+                              icon: const Icon(Icons.bluetooth_disabled),
+                              label: const Text('Disconnect'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor:
+                                    _isDemoDisc && _connectionState == BleConnectionState.connected
+                                        ? Colors.blue[700]
+                                        : Colors.red[700],
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed:
+                                  _selectedDiscId == null ||
+                                          _selectedDiscId!.isEmpty ||
+                                          _connectionState ==
+                                              BleConnectionState.connected ||
+                                          _connectionState ==
+                                              BleConnectionState.connecting ||
+                                          _connectionState ==
+                                              BleConnectionState.scanning
+                                      ? null
+                                      : _scanAndConnect,
+                              icon: const Icon(Icons.bluetooth_searching),
+                              label: const Text('Scan & Connect'),
+                              // Default styling before connection.
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              onPressed:
+                                  _connectionState == BleConnectionState.connected
+                                      ? _disconnect
+                                      : null,
+                              icon: const Icon(Icons.bluetooth_disabled),
+                              label: const Text('Disconnect'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor:
+                                    _isDemoDisc && _connectionState == BleConnectionState.connected
+                                        ? Colors.blue[700]
+                                        : Colors.red[700],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
 
